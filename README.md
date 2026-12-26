@@ -37,9 +37,11 @@ This installs the theme to `/usr/share/sddm/themes/myrtle-m3` and activates it v
 sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/myrtle-m3
 ```
 
-## Color Presets & Dynamic Mode
+## Light Mode, Color Presets & Dynamic Mode
 
-Choose a preset in `theme.conf` with `ColorPreset=` — or click the **palette pill** in the top-right corner of the login screen to switch live:
+Toggle **Dark / Light** live with the sun/moon button in the top-right corner, or set `ColorMode=light` / `ColorMode=dark` in `theme.conf`.
+
+Choose a preset in `theme.conf` with `ColorPreset=` — or click the **palette pill** in the top-right corner to switch live:
 
 | Preset | Description |
 | :--- | :--- |
@@ -55,6 +57,7 @@ Choose a preset in `theme.conf` with `ColorPreset=` — or click the **palette p
 Edit the `[General]` section in `theme.conf`:
 
 ```ini
+ColorMode=dark
 ColorPreset=dynamic
 
 Surface=#101418
@@ -69,10 +72,10 @@ Outline=#8c9199
 Error=#ff9797
 ```
 
-To persist a preset from the terminal:
+To persist a mode or preset from the terminal:
 
 ```bash
-./sync-theme.sh --preset wisteria
+./sync-theme.sh --mode light --preset wisteria
 ```
 
 ### Optional: Sync with Mandara / Myrtle

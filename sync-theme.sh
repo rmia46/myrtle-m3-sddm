@@ -11,6 +11,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TARGET_DIR="/usr/share/sddm/themes/myrtle-m3"
 PRESET=""
+MODE=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -22,29 +23,53 @@ while [[ $# -gt 0 ]]; do
             PRESET="${2:-}"
             shift 2
             ;;
+        --mode)
+            MODE="${2:-}"
+            shift 2
+            ;;
         *)
             echo "Unknown argument: $1" >&2
-            echo "Usage: $0 [--local] [--preset custom|dynamic|fjord|wisteria|blossom|terracotta|moss|obsidian]" >&2
+            echo "Usage: $0 [--local] [--mode dark|light] [--preset custom|dynamic|fjord|wisteria|blossom|terracotta|moss|obsidian]" >&2
             exit 1
             ;;
     esac
 done
 
-if [[ -n "$PRESET" ]]; then
-    case "$PRESET" in
-        custom|dynamic|fjord|wisteria|blossom|terracotta|moss|obsidian) ;;
-        *)
-            echo "Invalid preset '$PRESET'. Choose: custom, dynamic, fjord, wisteria, blossom, terracotta, moss, obsidian" >&2
-            exit 1
-            ;;
-    esac
+if [[ -n "$PRESET" || -n "$MODE" ]]; then
+    if [[ -n "$PRESET" ]]; then
+        case "$PRESET" in
+            custom|dynamic|fjord|wisteria|blossom|terracotta|moss|obsidian) ;;
+            *)
+                echo "Invalid preset '$PRESET'. Choose: custom, dynamic, fjord, wisteria, blossom, terracotta, moss, obsidian" >&2
+                exit 1
+                ;;
+        esac
+    fi
+    if [[ -n "$MODE" ]]; then
+        case "$MODE" in
+            dark|light) ;;
+            *)
+                echo "Invalid mode '$MODE'. Choose: dark, light" >&2
+                exit 1
+                ;;
+        esac
+    fi
     TMP_PRESET="$(mktemp)"
     trap 'rm -f "$TMP_PRESET"' EXIT
     cp "$SCRIPT_DIR/theme.conf" "$TMP_PRESET"
-    if grep -q "^ColorPreset=" "$TMP_PRESET"; then
-        sed -i "s|^ColorPreset=.*|ColorPreset=${PRESET}|" "$TMP_PRESET"
-    else
-        echo "ColorPreset=${PRESET}" >> "$TMP_PRESET"
+    if [[ -n "$PRESET" ]]; then
+        if grep -q "^ColorPreset=" "$TMP_PRESET"; then
+            sed -i "s|^ColorPreset=.*|ColorPreset=${PRESET}|" "$TMP_PRESET"
+        else
+            echo "ColorPreset=${PRESET}" >> "$TMP_PRESET"
+        fi
+    fi
+    if [[ -n "$MODE" ]]; then
+        if grep -q "^ColorMode=" "$TMP_PRESET"; then
+            sed -i "s|^ColorMode=.*|ColorMode=${MODE}|" "$TMP_PRESET"
+        else
+            echo "ColorMode=${MODE}" >> "$TMP_PRESET"
+        fi
     fi
     SUDO=""
     if [[ ! -w "$TARGET_DIR" && "$TARGET_DIR" != "$SCRIPT_DIR" ]]; then
@@ -52,7 +77,7 @@ if [[ -n "$PRESET" ]]; then
     fi
     $SUDO mkdir -p "$TARGET_DIR"
     $SUDO install -m 0644 "$TMP_PRESET" "$TARGET_DIR/theme.conf"
-    echo "Set ColorPreset=$PRESET in $TARGET_DIR/theme.conf"
+    echo "Updated $TARGET_DIR/theme.conf (${MODE:+ColorMode=$MODE }${PRESET:+ColorPreset=$PRESET})"
     exit 0
 fi
 

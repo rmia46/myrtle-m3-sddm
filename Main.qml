@@ -52,16 +52,58 @@ Rectangle {
         }
     ]
 
+    readonly property var lightPresets: [
+        {
+            id: "fjord", name: "Fjord",
+            surface: "#f3f6fb", surfaceLow: "#eaeff7", surfaceCard: "#ffffff", surfaceHigh: "#e4eaf4",
+            onSurface: "#171c22", onSurfaceVariant: "#4a5360",
+            primary: "#1e63a6", onPrimary: "#ffffff", outline: "#727b88", error: "#ba1a1a"
+        },
+        {
+            id: "wisteria", name: "Wisteria",
+            surface: "#f7f4fb", surfaceLow: "#efeaf6", surfaceCard: "#ffffff", surfaceHigh: "#e9e2f2",
+            onSurface: "#1c1824", onSurfaceVariant: "#524a5e",
+            primary: "#5b45a3", onPrimary: "#ffffff", outline: "#787086", error: "#b3263e"
+        },
+        {
+            id: "blossom", name: "Blossom",
+            surface: "#fbf4f6", surfaceLow: "#f4eaee", surfaceCard: "#ffffff", surfaceHigh: "#efe1e6",
+            onSurface: "#22181c", onSurfaceVariant: "#5b4b51",
+            primary: "#9a3962", onPrimary: "#ffffff", outline: "#847279", error: "#b8252b"
+        },
+        {
+            id: "terracotta", name: "Terracotta",
+            surface: "#fbf5f1", surfaceLow: "#f4ebe5", surfaceCard: "#ffffff", surfaceHigh: "#eee3db",
+            onSurface: "#231a16", onSurfaceVariant: "#5c4d46",
+            primary: "#9d4623", onPrimary: "#ffffff", outline: "#84736b", error: "#b8231d"
+        },
+        {
+            id: "moss", name: "Moss",
+            surface: "#f2f7f3", surfaceLow: "#e8f0e9", surfaceCard: "#ffffff", surfaceHigh: "#e0eae2",
+            onSurface: "#161d17", onSurfaceVariant: "#485549",
+            primary: "#2e6b38", onPrimary: "#ffffff", outline: "#6d7b6e", error: "#b6261f"
+        },
+        {
+            id: "obsidian", name: "Obsidian",
+            surface: "#f4f5f7", surfaceLow: "#eceef1", surfaceCard: "#ffffff", surfaceHigh: "#e5e8ec",
+            onSurface: "#16181c", onSurfaceVariant: "#4c525c",
+            primary: "#2c3138", onPrimary: "#ffffff", outline: "#737a84", error: "#b3261e"
+        }
+    ]
+
+    property bool isLight: String(config.ColorMode || "dark").toLowerCase() === "light"
     property string activePreset: String(config.ColorPreset || "custom").toLowerCase()
     property bool presetMenuOpen: false
     property real colorPhase: 0.0
 
+    readonly property var activePalettes: isLight ? lightPresets : palettePresets
     readonly property var dynamicStops: [0, 1, 2, 3, 4] // Fjord → Wisteria → Blossom → Terracotta → Moss → Fjord
 
     function presetById(pid) {
-        for (var i = 0; i < palettePresets.length; i++) {
-            if (palettePresets[i].id === pid)
-                return palettePresets[i]
+        var list = activePalettes
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].id === pid)
+                return list[i]
         }
         return null
     }
@@ -73,14 +115,15 @@ Rectangle {
     }
 
     function sampleDynamic(key) {
+        var list = activePalettes
         var n = dynamicStops.length
         var scaled = (colorPhase % 1.0) * n
         var idx = Math.floor(scaled)
         var frac = scaled - idx
         // Smooth cosine ease between adjacent palettes
         var t = 0.5 - 0.5 * Math.cos(frac * Math.PI)
-        var a = palettePresets[dynamicStops[idx % n]]
-        var b = palettePresets[dynamicStops[(idx + 1) % n]]
+        var a = list[dynamicStops[idx % n]]
+        var b = list[dynamicStops[(idx + 1) % n]]
         return mixColor(Qt.color(a[key]), Qt.color(b[key]), t)
     }
 
@@ -571,17 +614,83 @@ Rectangle {
     }
 
     // -------------------------------------------------------------------------
-    // Top-right: Live Color Preset Selector Pill (Custom / Dynamic / Presets)
+    // Top-right: Light/Dark Toggle + Live Color Preset Selector
     // -------------------------------------------------------------------------
-    Item {
-        id: presetContainer
+    Row {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.rightMargin: 28
         anchors.topMargin: 22
-        width: presetPill.width
-        height: presetPill.height
+        spacing: 8
         z: 40
+
+        // Sun / Moon mode toggle pill
+        Rectangle {
+            width: 36
+            height: 36
+            radius: 18
+            color: root.alpha(root.surfaceCard, modeMouse.containsMouse ? 0.92 : 0.65)
+            border.width: 1
+            border.color: root.alpha(root.outlineColor, 0.22)
+            scale: modeMouse.pressed ? 0.93 : 1.0
+            Behavior on color { ColorAnimation { duration: 130 } }
+            Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+
+            Canvas {
+                anchors.centerIn: parent
+                width: 16
+                height: 16
+                property bool light: root.isLight
+                property color icColor: root.onSurface
+                onLightChanged: requestPaint()
+                onIcColorChanged: requestPaint()
+                onPaint: {
+                    var ctx = getContext("2d")
+                    ctx.reset()
+                    ctx.strokeStyle = icColor
+                    ctx.fillStyle = icColor
+                    ctx.lineWidth = 1.5
+                    ctx.lineCap = "round"
+                    if (light) {
+                        // Crescent moon icon (switch to dark)
+                        ctx.beginPath()
+                        ctx.arc(8.2, 8.2, 4.9, -Math.PI * 0.35, Math.PI * 1.15, false)
+                        ctx.arc(10.6, 5.8, 3.8, Math.PI * 0.92, Math.PI * 1.72, true)
+                        ctx.closePath()
+                        ctx.stroke()
+                    } else {
+                        // Sun icon (switch to light)
+                        ctx.beginPath()
+                        ctx.arc(8, 8, 3.0, 0, Math.PI * 2)
+                        ctx.stroke()
+                        for (var i = 0; i < 8; i++) {
+                            var a = (i / 8) * Math.PI * 2
+                            ctx.beginPath()
+                            ctx.moveTo(8 + Math.cos(a) * 5.0, 8 + Math.sin(a) * 5.0)
+                            ctx.lineTo(8 + Math.cos(a) * 6.5, 8 + Math.sin(a) * 6.5)
+                            ctx.stroke()
+                        }
+                    }
+                }
+            }
+
+            MouseArea {
+                id: modeMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    root.isLight = !root.isLight
+                    passwordInput.forceActiveFocus()
+                }
+            }
+        }
+
+        // Preset selector container
+        Item {
+            id: presetContainer
+            width: presetPill.width
+            height: presetPill.height
 
         Rectangle {
             id: presetPill
@@ -714,7 +823,7 @@ Rectangle {
 
                 // Curated presets
                 Repeater {
-                    model: root.palettePresets
+                    model: root.activePalettes
 
                     Rectangle {
                         width: presetCol.width
@@ -798,6 +907,7 @@ Rectangle {
                     }
                 }
             }
+        }
         }
     }
 
