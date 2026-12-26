@@ -21,7 +21,21 @@ No wallpaper required — uses a seamless, looping procedural tonal gradient wit
 - `qt6-base`, `qt6-declarative` (provides `QtQuick.Effects`)
 - Recommended fonts: `Inter`, `Inter Display` (falls back cleanly to system sans)
 
-## Install
+## Quick Install (Interactive)
+
+Works in one command — lets you choose **Dark/Light**, **Color Preset / Dynamic**, activation, and preview, asking for `sudo` only when writing to `/usr/share/sddm/themes/`.
+
+**Bash / Zsh:**
+```bash
+curl -fsSL https://raw.githubusercontent.com/rmia46/myrtle-m3-sddm/main/install.sh -o /tmp/install-myrtle-sddm.sh && bash /tmp/install-myrtle-sddm.sh && rm -f /tmp/install-myrtle-sddm.sh
+```
+
+**Fish:**
+```fish
+curl -fsSL https://raw.githubusercontent.com/rmia46/myrtle-m3-sddm/main/install.sh -o /tmp/install-myrtle-sddm.sh; and bash /tmp/install-myrtle-sddm.sh; and rm -f /tmp/install-myrtle-sddm.sh
+```
+
+### Or from a local clone
 
 ```bash
 git clone https://github.com/rmia46/myrtle-m3-sddm.git
