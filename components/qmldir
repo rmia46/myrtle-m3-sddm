@@ -1,0 +1,6 @@
+module Components
+ThemeEngine 1.0 ThemeEngine.qml
+MorphBlob 1.0 MorphBlob.qml
+AmbientBackground 1.0 AmbientBackground.qml
+PasswordShapes 1.0 PasswordShapes.qml
+Quotes 1.0 Quotes.js

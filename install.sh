@@ -44,6 +44,7 @@ fi
 # 2. Fetch theme files if running standalone via curl
 fetch_file() {
     local name="$1"
+    mkdir -p "$(dirname "$TMP_DIR/$name")"
     if [[ -n "$SCRIPT_DIR" && -f "$SCRIPT_DIR/$name" ]]; then
         cp "$SCRIPT_DIR/$name" "$TMP_DIR/$name"
     else
@@ -55,6 +56,12 @@ echo "Preparing theme files..."
 fetch_file "metadata.desktop"
 fetch_file "Main.qml"
 fetch_file "theme.conf"
+fetch_file "components/qmldir"
+fetch_file "components/ThemeEngine.qml"
+fetch_file "components/MorphBlob.qml"
+fetch_file "components/AmbientBackground.qml"
+fetch_file "components/PasswordShapes.qml"
+fetch_file "components/Quotes.js"
 fetch_file "sync-theme.sh" || true
 echo
 
@@ -116,10 +123,11 @@ activate_ans="$(ask "Activate theme in $CONF_FILE? [Y/n]: " "Y")"
 # 4. Install files (prompting for sudo only when needed)
 echo
 echo -e "Installing to ${BOLD}$TARGET_DIR${RESET} (mode=${COLOR_MODE}, preset=${COLOR_PRESET})..."
-sudo mkdir -p "$TARGET_DIR"
+sudo mkdir -p "$TARGET_DIR/components"
 sudo install -m 0644 "$TMP_DIR/metadata.desktop" "$TARGET_DIR/metadata.desktop"
 sudo install -m 0644 "$TMP_DIR/Main.qml" "$TARGET_DIR/Main.qml"
 sudo install -m 0644 "$TMP_DIR/theme.conf" "$TARGET_DIR/theme.conf"
+sudo install -m 0644 "$TMP_DIR/components/"* "$TARGET_DIR/components/"
 
 # Optionally sync Mandara colors when Custom is chosen
 if [[ "$COLOR_PRESET" == "custom" && -f "$TMP_DIR/sync-theme.sh" && -f "$HOME/.cache/mandara/themes/gtk.css" ]]; then

@@ -1,0 +1,32 @@
+.pragma library
+
+var list = [
+    { text: "Act only according to that maxim whereby you can will that it should become a universal law.", author: "Immanuel Kant", topic: "Universalism" },
+    { text: "We are what we repeatedly do. Excellence, then, is not an act, but a habit.", author: "Aristotle", topic: "Ethics" },
+    { text: "Waste no more time arguing about what a good man should be. Be one.", author: "Marcus Aurelius", topic: "Morality" },
+    { text: "The price good men pay for indifference to public affairs is to be ruled by evil men.", author: "Plato", topic: "Politics" },
+    { text: "Man is born free, and everywhere he is in chains.", author: "Jean-Jacques Rousseau", topic: "Politics" },
+    { text: "No man is free who is not master of himself.", author: "Epictetus", topic: "Freedom" },
+    { text: "The highest activity a human being can attain is learning for understanding, because to understand is to be free.", author: "Baruch Spinoza", topic: "Reason" },
+    { text: "To be wronged is nothing, unless you continue to remember it.", author: "Confucius", topic: "Morality" },
+    { text: "The sad truth is that most evil is done by people who never make up their minds to be good or evil.", author: "Hannah Arendt", topic: "Morality" },
+    { text: "Where there is no law, there is no freedom.", author: "John Locke", topic: "Politics" },
+    { text: "The only freedom which deserves the name is that of pursuing our own good in our own way.", author: "John Stuart Mill", topic: "Liberty" },
+    { text: "I am a citizen of the world.", author: "Diogenes", topic: "Universalism" },
+    { text: "We suffer more often in imagination than in reality.", author: "Seneca", topic: "Stoicism" },
+    { text: "The unexamined life is not worth living.", author: "Socrates", topic: "Philosophy" },
+    { text: "Human beings cannot live without social organization and cooperation.", author: "Ibn Khaldun", topic: "Politics" },
+    { text: "Attention is the rarest and purest form of generosity.", author: "Simone Weil", topic: "Morality" },
+    { text: "Knowing others is intelligence; knowing yourself is true wisdom.", author: "Lao Tzu", topic: "Wisdom" },
+    { text: "In the midst of winter, I found there was, within me, an invincible summer.", author: "Albert Camus", topic: "Meaning" },
+    { text: "Reason is, and ought only to be the slave of the passions.", author: "David Hume", topic: "Mind" },
+    { text: "The most wonderful thing in the world is to know how to belong to oneself.", author: "Michel de Montaigne", topic: "Freedom" },
+    { text: "Justice is the first virtue of social institutions, as truth is of systems of thought.", author: "John Rawls", topic: "Politics" },
+    { text: "A society grows great when old men plant trees in whose shade they shall never sit.", author: "Greek Proverb", topic: "Universalism" },
+    { text: "He who has a why to live can bear almost any how.", author: "Friedrich Nietzsche", topic: "Meaning" },
+    { text: "It is not enough to have a good mind; the main thing is to use it well.", author: "René Descartes", topic: "Reason" },
+    { text: "Do not dwell in the past, do not dream of the future, concentrate the mind on the present moment.", author: "Buddha", topic: "Presence" },
+    { text: "Freedom is never voluntarily given by the oppressor; it must be demanded by the oppressed.", author: "Martin Luther King Jr.", topic: "Politics" },
+    { text: "We live in the best of possible worlds only when we choose to make it better.", author: "Voltaire", topic: "Ethics" },
+    { text: "Treat humanity never merely as a means to an end, but always at the same time as an end.", author: "Immanuel Kant", topic: "Morality" }
+]
