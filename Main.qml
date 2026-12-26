@@ -973,9 +973,13 @@ Rectangle {
             width: 392
             implicitHeight: cardContent.implicitHeight + 56
             radius: root.cardRadius
-            color: root.alpha(root.surfaceCard, root.cardOpacity)
+            color: root.isLight
+                   ? root.alpha(root.mixColor(root.surfaceCard, root.primaryColor, 0.06), Math.min(root.cardOpacity, 0.62))
+                   : root.alpha(root.surfaceCard, root.cardOpacity)
             border.width: 1
-            border.color: root.alpha(root.outlineColor, 0.24)
+            border.color: root.isLight
+                          ? root.alpha(root.primaryColor, 0.22)
+                          : root.alpha(root.outlineColor, 0.24)
 
             transform: Translate { id: cardShake; x: 0 }
 
@@ -1001,6 +1005,7 @@ Rectangle {
                 ColumnLayout {
                     Layout.alignment: Qt.AlignHCenter
                     spacing: 10
+                    z: 50
 
                     Item {
                         Layout.alignment: Qt.AlignHCenter
@@ -1108,6 +1113,7 @@ Rectangle {
                         Layout.alignment: Qt.AlignHCenter
                         width: userPill.width
                         height: userPill.height
+                        z: 60
 
                         Rectangle {
                             id: userPill
@@ -1333,7 +1339,7 @@ Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
                             anchors.leftMargin: 20
                             anchors.rightMargin: 6
-                            height: 22
+                            height: 28
                             clip: true
                             visible: !root.showPassword
 
@@ -1345,7 +1351,7 @@ Rectangle {
                                 id: shapesRow
                                 anchors.verticalCenter: parent.verticalCenter
                                 x: Math.min(0, parent.width - width)
-                                spacing: 7
+                                spacing: 8
 
                                 Behavior on x {
                                     NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
@@ -1358,8 +1364,8 @@ Rectangle {
                                         id: shapeItem
                                         property int itemUid: model.uid
                                         property bool isRemoving: model.removing
-                                        width: 12
-                                        height: 12
+                                        width: 16
+                                        height: 16
                                         anchors.verticalCenter: parent.verticalCenter
                                         scale: 0.28
                                         rotation: (index % 2 === 0 ? -18 : 18)
