@@ -224,9 +224,11 @@ Rectangle {
     }
 
     // -------------------------------------------------------------------------
-    // Top-right: Light/Dark Toggle + Live Color Preset Selector
+    // Top-right: Optional Live Light/Dark Toggle + Color Preset Selector
+    // Controlled by ShowThemeSwitcher=true|false in theme.conf (default: false)
     // -------------------------------------------------------------------------
     Row {
+        visible: String(config.ShowThemeSwitcher || "false").toLowerCase() === "true"
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.rightMargin: 28

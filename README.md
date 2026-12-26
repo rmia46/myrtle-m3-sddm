@@ -53,9 +53,9 @@ sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/myrtle-m3
 
 ## Light Mode, Color Presets & Dynamic Mode
 
-Toggle **Dark / Light** live with the sun/moon button in the top-right corner, or set `ColorMode=light` / `ColorMode=dark` in `theme.conf`.
+Toggle **Dark / Light** and presets persistently via `install.sh` or `theme.conf` (`ColorMode=light|dark`, `ColorPreset=...`).
 
-Choose a preset in `theme.conf` with `ColorPreset=` — or click the **palette pill** in the top-right corner to switch live:
+> Because SDDM greeters cannot write back to `/usr/share/sddm/themes/`, the live top-right switcher is hidden by default (`ShowThemeSwitcher=false`). Set `ShowThemeSwitcher=true` in `theme.conf` (or opt in during `install.sh`) if you want to preview themes live on the login screen.
 
 | Preset | Description |
 | :--- | :--- |

@@ -118,6 +118,13 @@ set_conf_key() {
 set_conf_key "ColorMode" "$COLOR_MODE"
 set_conf_key "ColorPreset" "$COLOR_PRESET"
 
+switcher_ans="$(ask "Show live theme switcher in top-right (preview only, resets on reboot)? [y/N]: " "N")"
+if [[ "$switcher_ans" =~ ^[Yy]$ ]]; then
+    set_conf_key "ShowThemeSwitcher" "true"
+else
+    set_conf_key "ShowThemeSwitcher" "false"
+fi
+
 activate_ans="$(ask "Activate theme in $CONF_FILE? [Y/n]: " "Y")"
 
 # 4. Install files (prompting for sudo only when needed)
