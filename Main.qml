@@ -662,18 +662,20 @@ Rectangle {
             strokeW: 1.0
         }
 
-        // Mid-right small floating pill ring
+        // Mid-right dynamic morphing capsule (sleek pill -> squircle -> circle, 100% GPU)
         Rectangle {
-            width: 96
-            height: 44
-            radius: 22
-            x: root.width * 0.76 - 22 * Math.cos(root.bgPhase + 1.1) - root.pointerX * 20
-            y: root.height * 0.48 + 26 * Math.sin(root.bgPhase + 0.3) + root.pointerY * 16
-            rotation: -18 + 14 * Math.sin(root.bgPhase)
-            scale: 1.0 + 0.028 * root.typingPulse
-            color: root.alpha(root.primaryColor, 0.055)
-            border.width: 1
-            border.color: root.alpha(root.primaryColor, 0.16)
+            id: morphCapsule
+            property real capMorph: 0.5 + 0.5 * Math.sin(root.bgPhase * 2 + 0.6)
+            width: 58 + 44 * capMorph
+            height: 58 - 16 * capMorph
+            radius: 18 + 11 * (1.0 - Math.abs(capMorph * 2.0 - 1.0))
+            x: root.width * 0.76 - width / 2 - 22 * Math.cos(root.bgPhase + 1.1) - root.pointerX * 20
+            y: root.height * 0.48 - height / 2 + 26 * Math.sin(root.bgPhase + 0.3) + root.pointerY * 16
+            rotation: -18 + 18 * Math.sin(root.bgPhase) + root.spinPhase
+            scale: 1.0 + 0.03 * root.typingPulse
+            color: root.alpha(root.primaryColor, 0.065)
+            border.width: 1.2
+            border.color: root.alpha(root.primaryColor, 0.19)
         }
 
         MouseArea {
