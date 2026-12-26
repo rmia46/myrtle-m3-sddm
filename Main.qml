@@ -228,15 +228,41 @@ Rectangle {
         obsidian:   [8, 4, 4, 6, 4]
     })
 
+    function dynamicMorphState() {
+        var n = dynamicStops.length
+        var scaled = (colorPhase % 1.0) * n
+        var idx = Math.floor(scaled)
+        var frac = scaled - idx
+        var t = 0.5 - 0.5 * Math.cos(frac * Math.PI)
+        var idA = activePalettes[dynamicStops[idx % n]].id
+        var idB = activePalettes[dynamicStops[(idx + 1) % n]].id
+        return { idA: idA, idB: idB, t: t }
+    }
+
     function presetLobe(slot, fallback) {
-        var key = activePreset
-        if (key === "dynamic") {
-            var n = dynamicStops.length
-            var idx = Math.floor((colorPhase % 1.0) * n)
-            key = activePalettes[dynamicStops[idx % n]].id
+        if (activePreset === "dynamic") {
+            var st = dynamicMorphState()
+            var setA = shapeSets[st.idA]
+            return setA ? setA[slot] : fallback
         }
-        var set = shapeSets[key]
+        var set = shapeSets[activePreset]
         return set ? set[slot] : fallback
+    }
+
+    function presetLobeNext(slot, fallback) {
+        if (activePreset === "dynamic") {
+            var st = dynamicMorphState()
+            var setB = shapeSets[st.idB]
+            return setB ? setB[slot] : fallback
+        }
+        var set = shapeSets[activePreset]
+        return set ? set[slot] : fallback
+    }
+
+    function presetLobeBlend() {
+        if (activePreset === "dynamic")
+            return dynamicMorphState().t
+        return 0.0
     }
 
     function alpha(c, a) {
@@ -473,10 +499,12 @@ Rectangle {
         }
 
         // Reusable GPU-composited M3 shape component
-        // Paints its polar path only when colors change (zero per-frame CPU rasterization).
-        // Smooth organic morphing & breathing run on GPU via transform Scale + rotation.
+        // Continuously cross-blends polar curves between lobesA and lobesB by blendT [0..1]
+        // so transitions melt organically with zero snapping (throttled to 10 Hz in dynamic mode).
         component MorphBlob: Canvas {
             property int lobes: 8
+            property int lobesNext: 8
+            property real blendT: 0.0
             property real lobeDepth: 0.13
             property real morphAmount: 0.05
             property real morphPhase: 0.0
@@ -487,6 +515,8 @@ Rectangle {
             onBlobColorChanged: requestPaint()
             onStrokeColorChanged: requestPaint()
             onLobesChanged: requestPaint()
+            onLobesNextChanged: requestPaint()
+            onBlendTChanged: requestPaint()
 
             transform: Scale {
                 origin.x: width / 2
@@ -502,11 +532,16 @@ Rectangle {
                 var cy = height / 2
                 var baseR = Math.min(width, height) * 0.33
                 var steps = 64
+                var t = Math.max(0.0, Math.min(1.0, blendT))
+                var same = (lobes === lobesNext || t <= 0.001)
 
                 ctx.beginPath()
                 for (var i = 0; i <= steps; i++) {
                     var a = (i / steps) * Math.PI * 2
-                    var r = baseR * (1.0 + lobeDepth * Math.cos(lobes * a))
+                    var rA = 1.0 + lobeDepth * Math.cos(lobes * a)
+                    var r = same
+                            ? baseR * rA
+                            : baseR * (rA * (1.0 - t) + (1.0 + lobeDepth * Math.cos(lobesNext * a)) * t)
                     var px = cx + r * Math.cos(a)
                     var py = cy + r * Math.sin(a)
                     if (i === 0) ctx.moveTo(px, py)
@@ -531,6 +566,8 @@ Rectangle {
             rotation: root.spinPhase
             scale: 1.0 + 0.05 * Math.sin(root.bgPhase * 2) + 0.025 * root.typingPulse
             lobes: root.presetLobe(0, 8)
+            lobesNext: root.presetLobeNext(0, 8)
+            blendT: root.presetLobeBlend()
             lobeDepth: 0.12
             morphAmount: 0.045
             morphPhase: root.bgPhase
@@ -546,6 +583,8 @@ Rectangle {
             rotation: -root.spinPhase
             scale: 1.0 + 0.06 * Math.cos(root.bgPhase) + 0.028 * root.typingPulse
             lobes: root.presetLobe(1, 4)
+            lobesNext: root.presetLobeNext(1, 4)
+            blendT: root.presetLobeBlend()
             lobeDepth: 0.20
             morphAmount: 0.06
             morphPhase: root.bgPhase + 1.2
@@ -561,6 +600,8 @@ Rectangle {
             rotation: root.spinPhase * 2
             scale: 0.96 + 0.07 * Math.sin(root.bgPhase + 1.0) + 0.022 * root.typingPulse
             lobes: root.presetLobe(2, 3)
+            lobesNext: root.presetLobeNext(2, 3)
+            blendT: root.presetLobeBlend()
             lobeDepth: 0.16
             morphAmount: 0.05
             morphPhase: root.bgPhase + 2.4
@@ -576,6 +617,8 @@ Rectangle {
             rotation: -root.spinPhase
             scale: 1.0 + 0.05 * Math.cos(root.bgPhase * 2) + 0.022 * root.typingPulse
             lobes: root.presetLobe(3, 6)
+            lobesNext: root.presetLobeNext(3, 6)
+            blendT: root.presetLobeBlend()
             lobeDepth: 0.15
             morphAmount: 0.05
             morphPhase: root.bgPhase + 3.2
@@ -591,6 +634,8 @@ Rectangle {
             rotation: 45 + root.spinPhase * 2
             scale: 1.0 + 0.032 * root.typingPulse
             lobes: root.presetLobe(4, 4)
+            lobesNext: root.presetLobeNext(4, 4)
+            blendT: root.presetLobeBlend()
             lobeDepth: 0.13
             morphAmount: 0.06
             morphPhase: root.bgPhase * 2
