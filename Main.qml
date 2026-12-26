@@ -499,23 +499,54 @@ Rectangle {
         }
 
         // Reusable GPU-composited M3 shape component
-        // Continuously cross-blends polar curves between lobesA and lobesB by blendT [0..1]
-        // so transitions melt organically with zero snapping (throttled to 10 Hz in dynamic mode).
+        // Each shape independently picks a random target lobe count [3..8] and
+        // smoothly cross-blends its polar curve at 10 Hz for organic, never-repeating motion.
         component MorphBlob: Canvas {
             property int lobes: 8
-            property int lobesNext: 8
+            property int lobesNext: 4
             property real blendT: 0.0
+            property real morphDurationMs: 6500
             property real lobeDepth: 0.13
             property real morphAmount: 0.05
             property real morphPhase: 0.0
             property color blobColor: root.alpha(root.primaryColor, 0.08)
             property color strokeColor: root.alpha(root.primaryColor, 0.16)
             property real strokeW: 1.2
+            readonly property var lobePool: [3, 4, 5, 6, 7, 8]
+
+            function pickNextLobe() {
+                var next = lobePool[Math.floor(Math.random() * lobePool.length)]
+                if (next === lobes)
+                    next = lobePool[(lobePool.indexOf(lobes) + 1 + Math.floor(Math.random() * (lobePool.length - 1))) % lobePool.length]
+                lobesNext = next
+                morphDurationMs = 4500 + Math.random() * 5500
+            }
+
+            Component.onCompleted: {
+                lobes = lobePool[Math.floor(Math.random() * lobePool.length)]
+                pickNextLobe()
+                blendT = Math.random()
+            }
+
+            Timer {
+                interval: 100
+                repeat: true
+                running: true
+                onTriggered: {
+                    var step = 100.0 / parent.morphDurationMs
+                    var next = parent.blendT + step
+                    if (next >= 1.0) {
+                        parent.lobes = parent.lobesNext
+                        parent.pickNextLobe()
+                        parent.blendT = 0.0
+                    } else {
+                        parent.blendT = next
+                    }
+                }
+            }
 
             onBlobColorChanged: requestPaint()
             onStrokeColorChanged: requestPaint()
-            onLobesChanged: requestPaint()
-            onLobesNextChanged: requestPaint()
             onBlendTChanged: requestPaint()
 
             transform: Scale {
@@ -532,16 +563,14 @@ Rectangle {
                 var cy = height / 2
                 var baseR = Math.min(width, height) * 0.33
                 var steps = 64
-                var t = Math.max(0.0, Math.min(1.0, blendT))
-                var same = (lobes === lobesNext || t <= 0.001)
+                var t = 0.5 - 0.5 * Math.cos(Math.max(0.0, Math.min(1.0, blendT)) * Math.PI)
 
                 ctx.beginPath()
                 for (var i = 0; i <= steps; i++) {
                     var a = (i / steps) * Math.PI * 2
                     var rA = 1.0 + lobeDepth * Math.cos(lobes * a)
-                    var r = same
-                            ? baseR * rA
-                            : baseR * (rA * (1.0 - t) + (1.0 + lobeDepth * Math.cos(lobesNext * a)) * t)
+                    var rB = 1.0 + lobeDepth * Math.cos(lobesNext * a)
+                    var r = baseR * (rA * (1.0 - t) + rB * t)
                     var px = cx + r * Math.cos(a)
                     var py = cy + r * Math.sin(a)
                     if (i === 0) ctx.moveTo(px, py)
@@ -565,9 +594,6 @@ Rectangle {
             y: 36 + 32 * Math.cos(root.bgPhase) + root.pointerY * 14
             rotation: root.spinPhase
             scale: 1.0 + 0.05 * Math.sin(root.bgPhase * 2) + 0.025 * root.typingPulse
-            lobes: root.presetLobe(0, 8)
-            lobesNext: root.presetLobeNext(0, 8)
-            blendT: root.presetLobeBlend()
             lobeDepth: 0.12
             morphAmount: 0.045
             morphPhase: root.bgPhase
@@ -582,9 +608,6 @@ Rectangle {
             y: root.height - 380 + 30 * Math.sin(root.bgPhase) - root.pointerY * 18
             rotation: -root.spinPhase
             scale: 1.0 + 0.06 * Math.cos(root.bgPhase) + 0.028 * root.typingPulse
-            lobes: root.presetLobe(1, 4)
-            lobesNext: root.presetLobeNext(1, 4)
-            blendT: root.presetLobeBlend()
             lobeDepth: 0.20
             morphAmount: 0.06
             morphPhase: root.bgPhase + 1.2
@@ -599,9 +622,6 @@ Rectangle {
             y: 78 + 34 * Math.cos(root.bgPhase + 0.5) - root.pointerY * 12
             rotation: root.spinPhase * 2
             scale: 0.96 + 0.07 * Math.sin(root.bgPhase + 1.0) + 0.022 * root.typingPulse
-            lobes: root.presetLobe(2, 3)
-            lobesNext: root.presetLobeNext(2, 3)
-            blendT: root.presetLobeBlend()
             lobeDepth: 0.16
             morphAmount: 0.05
             morphPhase: root.bgPhase + 2.4
@@ -616,9 +636,6 @@ Rectangle {
             y: root.height - 300 - 28 * Math.sin(root.bgPhase + 0.8) + root.pointerY * 14
             rotation: -root.spinPhase
             scale: 1.0 + 0.05 * Math.cos(root.bgPhase * 2) + 0.022 * root.typingPulse
-            lobes: root.presetLobe(3, 6)
-            lobesNext: root.presetLobeNext(3, 6)
-            blendT: root.presetLobeBlend()
             lobeDepth: 0.15
             morphAmount: 0.05
             morphPhase: root.bgPhase + 3.2
@@ -633,9 +650,6 @@ Rectangle {
             y: root.height * 0.44 + 26 * Math.cos(root.bgPhase + 1.9) + root.pointerY * 20
             rotation: 45 + root.spinPhase * 2
             scale: 1.0 + 0.032 * root.typingPulse
-            lobes: root.presetLobe(4, 4)
-            lobesNext: root.presetLobeNext(4, 4)
-            blendT: root.presetLobeBlend()
             lobeDepth: 0.13
             morphAmount: 0.06
             morphPhase: root.bgPhase * 2
