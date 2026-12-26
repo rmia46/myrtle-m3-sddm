@@ -499,12 +499,13 @@ Rectangle {
         }
 
         // Reusable GPU-composited M3 shape component
-        // Each shape independently picks a random target lobe count [3..8] and
-        // smoothly cross-blends its polar curve at 10 Hz for organic, never-repeating motion.
+        // Every shape smoothly relaxes into a pure circle, swaps lobe count invisibly
+        // at the circle midpoint, and blooms into the new random M3 shape — NEVER deformed.
         component MorphBlob: Canvas {
             property int lobes: 8
             property int lobesNext: 4
             property real blendT: 0.0
+            property bool swappedThisCycle: false
             property real morphDurationMs: 6500
             property real lobeDepth: 0.13
             property real morphAmount: 0.05
@@ -519,24 +520,27 @@ Rectangle {
                 if (next === lobes)
                     next = lobePool[(lobePool.indexOf(lobes) + 1 + Math.floor(Math.random() * (lobePool.length - 1))) % lobePool.length]
                 lobesNext = next
-                morphDurationMs = 4500 + Math.random() * 5500
+                swappedThisCycle = false
+                morphDurationMs = 5200 + Math.random() * 5000
             }
 
             Component.onCompleted: {
                 lobes = lobePool[Math.floor(Math.random() * lobePool.length)]
                 pickNextLobe()
-                blendT = Math.random()
+                blendT = Math.random() * 0.45
             }
 
             Timer {
-                interval: 100
+                interval: 80
                 repeat: true
                 running: true
                 onTriggered: {
-                    var step = 100.0 / parent.morphDurationMs
-                    var next = parent.blendT + step
-                    if (next >= 1.0) {
+                    var next = parent.blendT + (80.0 / parent.morphDurationMs)
+                    if (!parent.swappedThisCycle && next >= 0.5) {
                         parent.lobes = parent.lobesNext
+                        parent.swappedThisCycle = true
+                    }
+                    if (next >= 1.0) {
                         parent.pickNextLobe()
                         parent.blendT = 0.0
                     } else {
@@ -563,14 +567,14 @@ Rectangle {
                 var cy = height / 2
                 var baseR = Math.min(width, height) * 0.33
                 var steps = 64
-                var t = 0.5 - 0.5 * Math.cos(Math.max(0.0, Math.min(1.0, blendT)) * Math.PI)
+                // Raised-cosine envelope: 1.0 -> 0.0 (pure circle at t=0.5) -> 1.0, zero kinks
+                var env = 0.5 * (1.0 + Math.cos(blendT * Math.PI * 2))
+                var depth = lobeDepth * env
 
                 ctx.beginPath()
                 for (var i = 0; i <= steps; i++) {
                     var a = (i / steps) * Math.PI * 2
-                    var rA = 1.0 + lobeDepth * Math.cos(lobes * a)
-                    var rB = 1.0 + lobeDepth * Math.cos(lobesNext * a)
-                    var r = baseR * (rA * (1.0 - t) + rB * t)
+                    var r = baseR * (1.0 + depth * Math.cos(lobes * a))
                     var px = cx + r * Math.cos(a)
                     var py = cy + r * Math.sin(a)
                     if (i === 0) ctx.moveTo(px, py)
