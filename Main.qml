@@ -1001,252 +1001,271 @@ Rectangle {
                 anchors.rightMargin: 26
                 spacing: 16
 
-                // M3 Expressive Profile Container (unclipped 8-lobe cookie + rotating halo)
+                // M3 Expressive Profile Container + Inline Carousel Switcher
                 ColumnLayout {
                     Layout.alignment: Qt.AlignHCenter
                     spacing: 10
-                    z: 50
 
-                    Item {
+                    RowLayout {
                         Layout.alignment: Qt.AlignHCenter
-                        width: 108
-                        height: 108
+                        spacing: 14
 
-                        // Seamless rotating outer scalloped halo
-                        Canvas {
-                            anchors.fill: parent
-                            rotation: root.spinPhase
-                            property color ringColor: root.primaryColor
-                            onRingColorChanged: requestPaint()
-                            onPaint: {
-                                var ctx = getContext("2d")
-                                ctx.reset()
-                                var cx = width / 2, cy = height / 2
-                                var r = width * 0.40
-                                ctx.beginPath()
-                                for (var i = 0; i <= 96; i++) {
-                                    var a = (i / 96) * Math.PI * 2
-                                    var rad = r * (0.93 + 0.08 * Math.cos(8 * a))
-                                    var px = cx + rad * Math.cos(a)
-                                    var py = cy + rad * Math.sin(a)
-                                    if (i === 0) ctx.moveTo(px, py)
-                                    else ctx.lineTo(px, py)
-                                }
-                                ctx.closePath()
-                                ctx.strokeStyle = root.alpha(ringColor, 0.32)
-                                ctx.lineWidth = 1.4
-                                ctx.stroke()
-                            }
-                        }
-
-                        // Filled M3 cookie badge
-                        Canvas {
-                            anchors.centerIn: parent
-                            width: 92
-                            height: 92
-                            property color badgeColor: root.primaryColor
-                            onBadgeColorChanged: requestPaint()
-                            onPaint: {
-                                var ctx = getContext("2d")
-                                ctx.reset()
-                                var cx = width / 2, cy = height / 2
-                                var r = width * 0.39
-                                ctx.beginPath()
-                                for (var i = 0; i <= 96; i++) {
-                                    var a = (i / 96) * Math.PI * 2
-                                    var rad = r * (0.91 + 0.11 * Math.cos(8 * a))
-                                    var px = cx + rad * Math.cos(a)
-                                    var py = cy + rad * Math.sin(a)
-                                    if (i === 0) ctx.moveTo(px, py)
-                                    else ctx.lineTo(px, py)
-                                }
-                                ctx.closePath()
-                                ctx.fillStyle = root.alpha(badgeColor, 0.22)
-                                ctx.fill()
-                                ctx.strokeStyle = root.alpha(badgeColor, 0.50)
-                                ctx.lineWidth = 1.6
-                                ctx.stroke()
-                            }
-                        }
-
-                        Image {
-                            id: avatarImg
-                            anchors.centerIn: parent
-                            width: 66
-                            height: 66
-                            source: root.currentUserIcon()
-                            fillMode: Image.PreserveAspectCrop
-                            visible: false
-                            smooth: true
-                        }
-
+                        // Previous user chevron (only shown when 2+ users exist)
                         Rectangle {
-                            id: avatarMask
-                            anchors.centerIn: parent
-                            width: 66
-                            height: 66
-                            radius: 33
-                            visible: false
-                        }
-
-                        MultiEffect {
-                            anchors.fill: avatarImg
-                            source: avatarImg
-                            maskEnabled: true
-                            maskSource: avatarMask
-                            visible: avatarImg.status === Image.Ready
-                        }
-
-                        Text {
-                            anchors.centerIn: parent
-                            visible: avatarImg.status !== Image.Ready
-                            text: root.userInitial()
-                            font.family: root.clockFont
-                            font.pixelSize: 32
-                            font.weight: Font.DemiBold
-                            color: root.primaryColor
-                        }
-                    }
-
-                    // User options pill + popup picker
-                    Item {
-                        Layout.alignment: Qt.AlignHCenter
-                        width: userPill.width
-                        height: userPill.height
-                        z: 60
-
-                        Rectangle {
-                            id: userPill
-                            height: 34
-                            width: userRow.implicitWidth + 26
-                            radius: 17
-                            color: userHover.containsMouse
-                                   ? root.alpha(root.onSurface, 0.10)
-                                   : root.alpha(root.surfaceHigh, 0.48)
+                            visible: userModel.count > 1
+                            width: 32
+                            height: 32
+                            radius: 16
+                            color: prevUserMouse.containsMouse
+                                   ? root.alpha(root.primaryColor, 0.16)
+                                   : root.alpha(root.surfaceHigh, 0.50)
                             border.width: 1
-                            border.color: root.alpha(root.userMenuOpen ? root.primaryColor : root.outlineColor,
-                                                     root.userMenuOpen ? 0.45 : 0.18)
-
+                            border.color: root.alpha(root.outlineColor, 0.18)
+                            scale: prevUserMouse.pressed ? 0.90 : 1.0
                             Behavior on color { ColorAnimation { duration: 130 } }
+                            Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
 
-                            RowLayout {
-                                id: userRow
+                            Canvas {
                                 anchors.centerIn: parent
-                                spacing: 7
-
-                                Text {
-                                    text: root.currentUserDisplay()
-                                    font.family: root.uiFont
-                                    font.pixelSize: 15
-                                    font.weight: Font.DemiBold
-                                    color: root.onSurface
-                                }
-
-                                Canvas {
-                                    width: 10
-                                    height: 6
-                                    onPaint: {
-                                        var ctx = getContext("2d")
-                                        ctx.reset()
-                                        ctx.strokeStyle = root.onSurfaceVariant
-                                        ctx.lineWidth = 1.6
-                                        ctx.lineCap = "round"
-                                        ctx.lineJoin = "round"
-                                        ctx.beginPath()
-                                        ctx.moveTo(1, 1)
-                                        ctx.lineTo(5, 5)
-                                        ctx.lineTo(9, 1)
-                                        ctx.stroke()
-                                    }
+                                width: 8
+                                height: 12
+                                property color c: root.onSurface
+                                onCChanged: requestPaint()
+                                onPaint: {
+                                    var ctx = getContext("2d")
+                                    ctx.reset()
+                                    ctx.strokeStyle = c
+                                    ctx.lineWidth = 1.8
+                                    ctx.lineCap = "round"
+                                    ctx.lineJoin = "round"
+                                    ctx.beginPath()
+                                    ctx.moveTo(6.5, 1.5)
+                                    ctx.lineTo(1.5, 6)
+                                    ctx.lineTo(6.5, 10.5)
+                                    ctx.stroke()
                                 }
                             }
 
                             MouseArea {
-                                id: userHover
+                                id: prevUserMouse
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    root.userMenuOpen = !root.userMenuOpen
-                                    root.sessionMenuOpen = false
-                                    root.powerMenuOpen = false
+                                    root.userIndex = (root.userIndex - 1 + userModel.count) % userModel.count
+                                    root.errorMessage = ""
+                                    userSwapAnim.restart()
                                     passwordInput.forceActiveFocus()
                                 }
                             }
                         }
 
-                        // User options menu (lists all users + username info)
-                        Rectangle {
-                            z: 30
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.top: userPill.bottom
-                            anchors.topMargin: 8
-                            width: Math.max(220, userPill.width)
-                            height: userList.contentHeight + 14
-                            radius: 18
-                            color: root.alpha(root.surfaceHigh, 0.96)
-                            border.width: 1
-                            border.color: root.alpha(root.outlineColor, 0.28)
-                            visible: root.userMenuOpen && userModel.count > 0
+                        // Scalloped M3 cookie profile container
+                        Item {
+                            id: avatarWrapper
+                            width: 108
+                            height: 108
 
-                            ListView {
-                                id: userList
+                            SequentialAnimation {
+                                id: userSwapAnim
+                                ParallelAnimation {
+                                    NumberAnimation { target: avatarWrapper; property: "scale"; to: 0.88; duration: 90; easing.type: Easing.InCubic }
+                                    NumberAnimation { target: avatarWrapper; property: "opacity"; to: 0.55; duration: 90 }
+                                }
+                                ParallelAnimation {
+                                    NumberAnimation { target: avatarWrapper; property: "scale"; to: 1.0; duration: 220; easing.type: Easing.OutBack; easing.overshoot: 1.25 }
+                                    NumberAnimation { target: avatarWrapper; property: "opacity"; to: 1.0; duration: 160 }
+                                }
+                            }
+
+                            // Seamless rotating outer scalloped halo
+                            Canvas {
                                 anchors.fill: parent
-                                anchors.margins: 7
-                                model: userModel
-                                spacing: 3
-                                interactive: false
-
-                                delegate: Rectangle {
-                                    width: userList.width
-                                    height: 42
-                                    radius: 12
-                                    property bool isCurrent: index === root.userIndex
-                                    color: isCurrent
-                                           ? root.alpha(root.primaryColor, 0.20)
-                                           : (userItemMouse.containsMouse
-                                              ? root.alpha(root.onSurface, 0.08)
-                                              : "transparent")
-
-                                    Column {
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        anchors.leftMargin: 12
-                                        anchors.rightMargin: 12
-                                        spacing: 1
-
-                                        Text {
-                                            width: parent.width
-                                            text: realName || name
-                                            elide: Text.ElideRight
-                                            font.family: root.uiFont
-                                            font.pixelSize: 13
-                                            font.weight: isCurrent ? Font.DemiBold : Font.Medium
-                                            color: isCurrent ? root.primaryColor : root.onSurface
-                                        }
-
-                                        Text {
-                                            width: parent.width
-                                            text: "@" + name
-                                            elide: Text.ElideRight
-                                            font.family: root.uiFont
-                                            font.pixelSize: 11
-                                            color: root.onSurfaceVariant
-                                        }
+                                rotation: root.spinPhase
+                                property color ringColor: root.primaryColor
+                                onRingColorChanged: requestPaint()
+                                onPaint: {
+                                    var ctx = getContext("2d")
+                                    ctx.reset()
+                                    var cx = width / 2, cy = height / 2
+                                    var r = width * 0.40
+                                    ctx.beginPath()
+                                    for (var i = 0; i <= 96; i++) {
+                                        var a = (i / 96) * Math.PI * 2
+                                        var rad = r * (0.93 + 0.08 * Math.cos(8 * a))
+                                        var px = cx + rad * Math.cos(a)
+                                        var py = cy + rad * Math.sin(a)
+                                        if (i === 0) ctx.moveTo(px, py)
+                                        else ctx.lineTo(px, py)
                                     }
+                                    ctx.closePath()
+                                    ctx.strokeStyle = root.alpha(ringColor, 0.32)
+                                    ctx.lineWidth = 1.4
+                                    ctx.stroke()
+                                }
+                            }
 
-                                    MouseArea {
-                                        id: userItemMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
+                            // Filled M3 cookie badge
+                            Canvas {
+                                anchors.centerIn: parent
+                                width: 92
+                                height: 92
+                                property color badgeColor: root.primaryColor
+                                onBadgeColorChanged: requestPaint()
+                                onPaint: {
+                                    var ctx = getContext("2d")
+                                    ctx.reset()
+                                    var cx = width / 2, cy = height / 2
+                                    var r = width * 0.39
+                                    ctx.beginPath()
+                                    for (var i = 0; i <= 96; i++) {
+                                        var a = (i / 96) * Math.PI * 2
+                                        var rad = r * (0.91 + 0.11 * Math.cos(8 * a))
+                                        var px = cx + rad * Math.cos(a)
+                                        var py = cy + rad * Math.sin(a)
+                                        if (i === 0) ctx.moveTo(px, py)
+                                        else ctx.lineTo(px, py)
+                                    }
+                                    ctx.closePath()
+                                    ctx.fillStyle = root.alpha(badgeColor, 0.22)
+                                    ctx.fill()
+                                    ctx.strokeStyle = root.alpha(badgeColor, 0.50)
+                                    ctx.lineWidth = 1.6
+                                    ctx.stroke()
+                                }
+                            }
+
+                            Image {
+                                id: avatarImg
+                                anchors.centerIn: parent
+                                width: 66
+                                height: 66
+                                source: root.currentUserIcon()
+                                fillMode: Image.PreserveAspectCrop
+                                visible: false
+                                smooth: true
+                            }
+
+                            Rectangle {
+                                id: avatarMask
+                                anchors.centerIn: parent
+                                width: 66
+                                height: 66
+                                radius: 33
+                                visible: false
+                            }
+
+                            MultiEffect {
+                                anchors.fill: avatarImg
+                                source: avatarImg
+                                maskEnabled: true
+                                maskSource: avatarMask
+                                visible: avatarImg.status === Image.Ready
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                visible: avatarImg.status !== Image.Ready
+                                text: root.userInitial()
+                                font.family: root.clockFont
+                                font.pixelSize: 32
+                                font.weight: Font.DemiBold
+                                color: root.primaryColor
+                            }
+                        }
+
+                        // Next user chevron (only shown when 2+ users exist)
+                        Rectangle {
+                            visible: userModel.count > 1
+                            width: 32
+                            height: 32
+                            radius: 16
+                            color: nextUserMouse.containsMouse
+                                   ? root.alpha(root.primaryColor, 0.16)
+                                   : root.alpha(root.surfaceHigh, 0.50)
+                            border.width: 1
+                            border.color: root.alpha(root.outlineColor, 0.18)
+                            scale: nextUserMouse.pressed ? 0.90 : 1.0
+                            Behavior on color { ColorAnimation { duration: 130 } }
+                            Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+
+                            Canvas {
+                                anchors.centerIn: parent
+                                width: 8
+                                height: 12
+                                property color c: root.onSurface
+                                onCChanged: requestPaint()
+                                onPaint: {
+                                    var ctx = getContext("2d")
+                                    ctx.reset()
+                                    ctx.strokeStyle = c
+                                    ctx.lineWidth = 1.8
+                                    ctx.lineCap = "round"
+                                    ctx.lineJoin = "round"
+                                    ctx.beginPath()
+                                    ctx.moveTo(1.5, 1.5)
+                                    ctx.lineTo(6.5, 6)
+                                    ctx.lineTo(1.5, 10.5)
+                                    ctx.stroke()
+                                }
+                            }
+
+                            MouseArea {
+                                id: nextUserMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root.userIndex = (root.userIndex + 1) % userModel.count
+                                    root.errorMessage = ""
+                                    userSwapAnim.restart()
+                                    passwordInput.forceActiveFocus()
+                                }
+                            }
+                        }
+                    }
+
+                    // Clean user display name (no blocking dropdown popup)
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: root.currentUserDisplay()
+                        font.family: root.uiFont
+                        font.pixelSize: 16
+                        font.weight: Font.DemiBold
+                        color: root.onSurface
+                    }
+
+                    // Morphing M3 dot/pill indicators (only when 2+ users exist)
+                    Row {
+                        Layout.alignment: Qt.AlignHCenter
+                        visible: userModel.count > 1
+                        spacing: 6
+
+                        Repeater {
+                            model: userModel.count
+
+                            Rectangle {
+                                property bool active: index === root.userIndex
+                                width: active ? 20 : 6
+                                height: 6
+                                radius: 3
+                                color: active
+                                       ? root.primaryColor
+                                       : root.alpha(root.onSurfaceVariant, 0.35)
+                                Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+                                Behavior on color { ColorAnimation { duration: 150 } }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    anchors.margins: -4
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (root.userIndex !== index) {
                                             root.userIndex = index
-                                            root.userMenuOpen = false
                                             root.errorMessage = ""
-                                            passwordInput.forceActiveFocus()
+                                            userSwapAnim.restart()
                                         }
+                                        passwordInput.forceActiveFocus()
                                     }
                                 }
                             }
