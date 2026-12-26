@@ -1,0 +1,65 @@
+# Myrtle M3 Expressive — SDDM Theme
+
+A standalone **Qt6/QML Material 3 Expressive** login theme for [SDDM](https://github.com/sddm/sddm) (0.21+).
+
+No wallpaper required — uses a seamless, looping procedural tonal gradient with floating morphing M3 geometric shapes, an 8-lobe scalloped profile container, cycling M3 password shapes with smooth enter/exit animations, clean session naming, and a subtle philosophy quote bar.
+
+## Features
+
+- **Abstract M3 Expressive backdrop** — continuously shifting tonal gradient + floating morphing geometric shapes (seamless periodic loop, zero jumps/resets).
+- **Material 3 password shapes** — each character renders as a cycling geometric shape (cookie, diamond, plectrum, clover, squircle, circle) with incremental `ListModel` enter & exit animations so existing characters never flash.
+- **Scalloped profile container** — 8-lobe M3 cookie avatar badge with a rotating outer halo ring and a user switcher menu.
+- **Morph-shaped Sign In arrow** — expressive rotating/morphing submit button right beside the password field.
+- **Clean session picker** — strips desktop file paths and formats names cleanly (e.g. `Hyprland UWSM`, `Hyprland`, `KDE Plasma`, `GNOME`).
+- **Power & TTY controls** — **Suspend**, **Restart**, **Shut down** menu (always visible) plus a subtle **TTY** hint pill (`Ctrl+Alt+F2` / `Ctrl+Alt+F1`).
+- **Random philosophy quote bar** — curated low-opacity quotes across morality, universalism, politics, freedom, and stoicism (click to cycle).
+- **100% standalone** — works out of the box with plain hex tokens in `theme.conf`. Optional `sync-theme.sh` pulls live colors from Mandara/Myrtle's `~/.cache/mandara/themes/gtk.css`.
+
+## Requirements
+
+- `sddm` (`0.21+`)
+- `qt6-base`, `qt6-declarative` (provides `QtQuick.Effects`)
+- Recommended fonts: `Inter`, `Inter Display` (falls back cleanly to system sans)
+
+## Install
+
+```bash
+git clone https://github.com/rmia46/myrtle-m3-sddm.git
+cd myrtle-m3-sddm
+./install.sh
+```
+
+This installs the theme to `/usr/share/sddm/themes/myrtle-m3` and activates it via `/etc/sddm.conf.d/myrtle.conf` without overwriting existing SDDM drop-in configs.
+
+## Preview
+
+```bash
+sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/myrtle-m3
+```
+
+## Customize Colors
+
+Edit the `[General]` section in `theme.conf`:
+
+```ini
+Surface=#101418
+SurfaceContainerLow=#191c20
+SurfaceContainer=#1d2024
+SurfaceContainerHigh=#272a2f
+OnSurface=#e0e2e8
+OnSurfaceVariant=#b9bec7
+Primary=#9ecafc
+OnPrimary=#003355
+Outline=#8c9199
+Error=#ff9797
+```
+
+### Optional: Sync with Mandara / Myrtle
+
+If you use Mandara/Myrtle, run:
+
+```bash
+./sync-theme.sh
+```
+
+to sync the active Material 3 palette from `~/.cache/mandara/themes/gtk.css` into `/usr/share/sddm/themes/myrtle-m3/theme.conf`.
