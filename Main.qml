@@ -567,8 +567,8 @@ Rectangle {
                 var cy = height / 2
                 var baseR = Math.min(width, height) * 0.33
                 var steps = 64
-                // Raised-cosine envelope: 1.0 -> 0.0 (pure circle at t=0.5) -> 1.0, zero kinks
-                var env = 0.5 * (1.0 + Math.cos(blendT * Math.PI * 2))
+                // Steep circle pass-through: lingers as a crisp M3 shape, sweeps quickly past circle at t=0.5
+                var env = Math.pow(Math.abs(Math.cos(blendT * Math.PI)), 0.55)
                 var depth = lobeDepth * env
 
                 ctx.beginPath()
