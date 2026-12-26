@@ -1,4 +1,4 @@
-# Myrtle M3
+# Myrtle M3 SDDM
 
 A calm, fluid **Material 3 Expressive** login theme for [SDDM](https://github.com/sddm/sddm) (`0.21+`, Qt6).
 
