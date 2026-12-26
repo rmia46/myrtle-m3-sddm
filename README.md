@@ -4,7 +4,7 @@ A calm, fluid **Material 3 Expressive** login theme for [SDDM](https://github.co
 
 No wallpaper needed — everything you see is drawn procedurally with smooth gradients, floating shapes that gently morph on their own, cycling M3 password indicators, and a quiet philosophy quote at the bottom.
 
-![Myrtle M3 — Fjord Dark](assets/hero.jpg)
+![Myrtle M3 — Fjord Dark](assets/hero.png)
 
 ## Variants
 
@@ -12,7 +12,7 @@ Every preset works in both **Dark** and **Light** mode — or pick **`dynamic`**
 
 | Light · Wisteria | Dark · Moss | Dark · Terracotta |
 | :---: | :---: | :---: |
-| ![Light Wisteria](assets/variant-light.jpg) | ![Dark Moss](assets/variant-moss.jpg) | ![Dark Terracotta](assets/variant-terracotta.jpg) |
+| ![Light Wisteria](assets/variant-light.png) | ![Dark Moss](assets/variant-moss.png) | ![Dark Terracotta](assets/variant-terracotta.png) |
 
 ## What You Get
 
