@@ -213,6 +213,31 @@ Rectangle {
     property real bgPhase: 0.0
     // Dedicated seamless 360° spin phase — all spin multipliers MUST be integers
     property real spinPhase: 0.0
+    // Normalized mouse parallax [-1, 1] and subtle typing breathing pulse [0, 1]
+    property real pointerX: 0.0
+    property real pointerY: 0.0
+    property real typingPulse: 0.0
+
+    // Per-preset subtle shape signature (lobes for the 5 ambient MorphBlobs)
+    readonly property var shapeSets: ({
+        fjord:      [8, 4, 3, 6, 4],
+        wisteria:   [7, 5, 3, 8, 4],
+        blossom:    [6, 8, 4, 5, 3],
+        terracotta: [4, 8, 3, 4, 6],
+        moss:       [6, 5, 4, 7, 3],
+        obsidian:   [8, 4, 4, 6, 4]
+    })
+
+    function presetLobe(slot, fallback) {
+        var key = activePreset
+        if (key === "dynamic") {
+            var n = dynamicStops.length
+            var idx = Math.floor((colorPhase % 1.0) * n)
+            key = activePalettes[dynamicStops[idx % n]].id
+        }
+        var set = shapeSets[key]
+        return set ? set[slot] : fallback
+    }
 
     function alpha(c, a) {
         return Qt.rgba(c.r, c.g, c.b, a)
@@ -363,6 +388,15 @@ Rectangle {
         running: true
     }
 
+    // Gentle decay for typing breathing pulse (pure GPU scale nudge)
+    NumberAnimation {
+        id: pulseDecay
+        target: root
+        property: "typingPulse"
+        to: 0.0
+        duration: 420
+        easing.type: Easing.OutCubic
+    }
     // Seamless fluid color cycle when ColorPreset=dynamic (throttled to 10 Hz — zero CPU waste)
     Timer {
         interval: 100
@@ -452,6 +486,7 @@ Rectangle {
 
             onBlobColorChanged: requestPaint()
             onStrokeColorChanged: requestPaint()
+            onLobesChanged: requestPaint()
 
             transform: Scale {
                 origin.x: width / 2
@@ -488,14 +523,14 @@ Rectangle {
             }
         }
 
-        // Top-left large 8-lobe M3 cookie (fully inside canvas, seamless loop)
+        // Top-left large M3 cookie (parallax + preset lobes + typing pulse)
         MorphBlob {
             width: 340; height: 340
-            x: 40 + 44 * Math.sin(root.bgPhase)
-            y: 36 + 32 * Math.cos(root.bgPhase)
+            x: 40 + 44 * Math.sin(root.bgPhase) + root.pointerX * 18
+            y: 36 + 32 * Math.cos(root.bgPhase) + root.pointerY * 14
             rotation: root.spinPhase
-            scale: 1.0 + 0.05 * Math.sin(root.bgPhase * 2)
-            lobes: 8
+            scale: 1.0 + 0.05 * Math.sin(root.bgPhase * 2) + 0.025 * root.typingPulse
+            lobes: root.presetLobe(0, 8)
             lobeDepth: 0.12
             morphAmount: 0.045
             morphPhase: root.bgPhase
@@ -503,14 +538,14 @@ Rectangle {
             strokeColor: root.alpha(root.primaryColor, 0.15)
         }
 
-        // Bottom-right 4-leaf clover (seamless loop)
+        // Bottom-right clover / blossom
         MorphBlob {
             width: 360; height: 360
-            x: root.width - 390 - 48 * Math.cos(root.bgPhase)
-            y: root.height - 380 + 30 * Math.sin(root.bgPhase)
+            x: root.width - 390 - 48 * Math.cos(root.bgPhase) - root.pointerX * 22
+            y: root.height - 380 + 30 * Math.sin(root.bgPhase) - root.pointerY * 18
             rotation: -root.spinPhase
-            scale: 1.0 + 0.06 * Math.cos(root.bgPhase)
-            lobes: 4
+            scale: 1.0 + 0.06 * Math.cos(root.bgPhase) + 0.028 * root.typingPulse
+            lobes: root.presetLobe(1, 4)
             lobeDepth: 0.20
             morphAmount: 0.06
             morphPhase: root.bgPhase + 1.2
@@ -518,14 +553,14 @@ Rectangle {
             strokeColor: root.alpha(root.primaryColor, 0.14)
         }
 
-        // Top-right soft 3-lobe plectrum (seamless loop)
+        // Top-right soft plectrum
         MorphBlob {
             width: 240; height: 240
-            x: root.width - 280 + 28 * Math.sin(root.bgPhase + 2.0)
-            y: 78 + 34 * Math.cos(root.bgPhase + 0.5)
+            x: root.width - 280 + 28 * Math.sin(root.bgPhase + 2.0) + root.pointerX * 14
+            y: 78 + 34 * Math.cos(root.bgPhase + 0.5) - root.pointerY * 12
             rotation: root.spinPhase * 2
-            scale: 0.96 + 0.07 * Math.sin(root.bgPhase + 1.0)
-            lobes: 3
+            scale: 0.96 + 0.07 * Math.sin(root.bgPhase + 1.0) + 0.022 * root.typingPulse
+            lobes: root.presetLobe(2, 3)
             lobeDepth: 0.16
             morphAmount: 0.05
             morphPhase: root.bgPhase + 2.4
@@ -533,14 +568,14 @@ Rectangle {
             strokeColor: root.alpha(root.primaryColor, 0.13)
         }
 
-        // Bottom-left drifting 6-lobe flower (seamless loop)
+        // Bottom-left drifting flower
         MorphBlob {
             width: 230; height: 230
-            x: 78 + 38 * Math.cos(root.bgPhase + 1.4)
-            y: root.height - 300 - 28 * Math.sin(root.bgPhase + 0.8)
+            x: 78 + 38 * Math.cos(root.bgPhase + 1.4) - root.pointerX * 16
+            y: root.height - 300 - 28 * Math.sin(root.bgPhase + 0.8) + root.pointerY * 14
             rotation: -root.spinPhase
-            scale: 1.0 + 0.05 * Math.cos(root.bgPhase * 2)
-            lobes: 6
+            scale: 1.0 + 0.05 * Math.cos(root.bgPhase * 2) + 0.022 * root.typingPulse
+            lobes: root.presetLobe(3, 6)
             lobeDepth: 0.15
             morphAmount: 0.05
             morphPhase: root.bgPhase + 3.2
@@ -548,13 +583,14 @@ Rectangle {
             strokeColor: root.alpha(root.onSurface, 0.09)
         }
 
-        // Mid-left floating rounded diamond (seamless loop)
+        // Mid-left floating rounded diamond
         MorphBlob {
             width: 132; height: 132
-            x: root.width * 0.21 + 24 * Math.sin(root.bgPhase + 0.7)
-            y: root.height * 0.44 + 26 * Math.cos(root.bgPhase + 1.9)
+            x: root.width * 0.21 + 24 * Math.sin(root.bgPhase + 0.7) + root.pointerX * 26
+            y: root.height * 0.44 + 26 * Math.cos(root.bgPhase + 1.9) + root.pointerY * 20
             rotation: 45 + root.spinPhase * 2
-            lobes: 4
+            scale: 1.0 + 0.032 * root.typingPulse
+            lobes: root.presetLobe(4, 4)
             lobeDepth: 0.13
             morphAmount: 0.06
             morphPhase: root.bgPhase * 2
@@ -563,14 +599,15 @@ Rectangle {
             strokeW: 1.0
         }
 
-        // Mid-right small floating pill ring (seamless loop)
+        // Mid-right small floating pill ring
         Rectangle {
             width: 96
             height: 44
             radius: 22
-            x: root.width * 0.76 - 22 * Math.cos(root.bgPhase + 1.1)
-            y: root.height * 0.48 + 26 * Math.sin(root.bgPhase + 0.3)
+            x: root.width * 0.76 - 22 * Math.cos(root.bgPhase + 1.1) - root.pointerX * 20
+            y: root.height * 0.48 + 26 * Math.sin(root.bgPhase + 0.3) + root.pointerY * 16
             rotation: -18 + 14 * Math.sin(root.bgPhase)
+            scale: 1.0 + 0.028 * root.typingPulse
             color: root.alpha(root.primaryColor, 0.055)
             border.width: 1
             border.color: root.alpha(root.primaryColor, 0.16)
@@ -578,6 +615,11 @@ Rectangle {
 
         MouseArea {
             anchors.fill: parent
+            hoverEnabled: true
+            onPositionChanged: function(mouse) {
+                root.pointerX = (mouse.x / Math.max(1, root.width) - 0.5) * 2.0
+                root.pointerY = (mouse.y / Math.max(1, root.height) - 0.5) * 2.0
+            }
             onClicked: {
                 root.closeMenus()
                 passwordInput.forceActiveFocus()
@@ -1326,6 +1368,8 @@ Rectangle {
                             onTextChanged: {
                                 if (root.errorMessage.length > 0 && text.length > 0)
                                     root.errorMessage = ""
+                                root.typingPulse = 1.0
+                                pulseDecay.restart()
                                 var active = 0
                                 var i
                                 for (i = 0; i < shapeModel.count; i++) {
