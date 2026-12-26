@@ -363,13 +363,15 @@ Rectangle {
         running: true
     }
 
-    // Seamless fluid color cycle when ColorPreset=dynamic
-    NumberAnimation on colorPhase {
-        from: 0.0
-        to: 1.0
-        duration: 60000
-        loops: Animation.Infinite
+    // Seamless fluid color cycle when ColorPreset=dynamic (throttled to 10 Hz — zero CPU waste)
+    Timer {
+        interval: 100
+        repeat: true
         running: root.activePreset === "dynamic"
+        onTriggered: {
+            var next = root.colorPhase + (100.0 / 60000.0)
+            root.colorPhase = next >= 1.0 ? next - 1.0 : next
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -387,6 +389,7 @@ Rectangle {
         function onLoginSucceeded() {
             root.errorMessage = ""
             root.loggingIn = false
+            shapeModel.clear()
         }
         function onInformationMessage(message) {
             if (message && message.length > 0)
@@ -435,8 +438,9 @@ Rectangle {
             }
         }
 
-        // Reusable unclipped morphing M3 shape component
-        // baseR = 0.33 * min(w,h) guarantees zero clipping even at peak morph + stroke
+        // Reusable GPU-composited M3 shape component
+        // Paints its polar path only when colors change (zero per-frame CPU rasterization).
+        // Smooth organic morphing & breathing run on GPU via transform Scale + rotation.
         component MorphBlob: Canvas {
             property int lobes: 8
             property real lobeDepth: 0.13
@@ -446,23 +450,28 @@ Rectangle {
             property color strokeColor: root.alpha(root.primaryColor, 0.16)
             property real strokeW: 1.2
 
-            onMorphPhaseChanged: requestPaint()
+            onBlobColorChanged: requestPaint()
+            onStrokeColorChanged: requestPaint()
+
+            transform: Scale {
+                origin.x: width / 2
+                origin.y: height / 2
+                xScale: 1.0 + morphAmount * Math.sin(morphPhase)
+                yScale: 1.0 + morphAmount * Math.cos(morphPhase)
+            }
+
             onPaint: {
                 var ctx = getContext("2d")
                 ctx.reset()
                 var cx = width / 2
                 var cy = height / 2
                 var baseR = Math.min(width, height) * 0.33
-                var steps = 96
-                var depth = lobeDepth + morphAmount * Math.sin(morphPhase)
-                var depth2 = 0.03 * Math.cos(morphPhase * 2)
+                var steps = 64
 
                 ctx.beginPath()
                 for (var i = 0; i <= steps; i++) {
                     var a = (i / steps) * Math.PI * 2
-                    var r = baseR * (1.0
-                        + depth * Math.cos(lobes * a)
-                        + depth2 * Math.sin((lobes > 3 ? lobes - 2 : 2) * a))
+                    var r = baseR * (1.0 + lobeDepth * Math.cos(lobes * a))
                     var px = cx + r * Math.cos(a)
                     var py = cy + r * Math.sin(a)
                     if (i === 0) ctx.moveTo(px, py)
@@ -1140,6 +1149,7 @@ Rectangle {
                                 anchors.centerIn: parent
                                 width: 66
                                 height: 66
+                                sourceSize: Qt.size(132, 132)
                                 source: root.currentUserIcon()
                                 fillMode: Image.PreserveAspectCrop
                                 visible: false
