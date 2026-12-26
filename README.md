@@ -37,11 +37,26 @@ This installs the theme to `/usr/share/sddm/themes/myrtle-m3` and activates it v
 sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/myrtle-m3
 ```
 
-## Customize Colors
+## Color Presets & Dynamic Mode
+
+Choose a preset in `theme.conf` with `ColorPreset=` — or click the **palette pill** in the top-right corner of the login screen to switch live:
+
+| Preset | Description |
+| :--- | :--- |
+| `dynamic` | Smoothly cycles through Fjord → Wisteria → Blossom → Terracotta → Moss (60 s seamless loop) |
+| `fjord` | Cool tonal blue |
+| `wisteria` | Soft twilight lavender |
+| `blossom` | Muted dusty rose |
+| `terracotta` | Warm desert clay |
+| `moss` | Calm botanical sage |
+| `obsidian` | Minimal monochrome slate |
+| `custom` | Uses the hex tokens below (or synced by `sync-theme.sh`) |
 
 Edit the `[General]` section in `theme.conf`:
 
 ```ini
+ColorPreset=dynamic
+
 Surface=#101418
 SurfaceContainerLow=#191c20
 SurfaceContainer=#1d2024
@@ -52,6 +67,12 @@ Primary=#9ecafc
 OnPrimary=#003355
 Outline=#8c9199
 Error=#ff9797
+```
+
+To persist a preset from the terminal:
+
+```bash
+./sync-theme.sh --preset wisteria
 ```
 
 ### Optional: Sync with Mandara / Myrtle

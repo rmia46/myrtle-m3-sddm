@@ -11,18 +11,98 @@ Rectangle {
     color: surfaceColor
 
     // -------------------------------------------------------------------------
-    // Theme tokens (loaded from theme.conf, synced by sync-theme.sh)
+    // Theme presets & dynamic fluid color engine
     // -------------------------------------------------------------------------
-    readonly property color surfaceColor: config.Surface || "#101418"
-    readonly property color surfaceLow: config.SurfaceContainerLow || "#191c20"
-    readonly property color surfaceCard: config.SurfaceContainer || "#1d2024"
-    readonly property color surfaceHigh: config.SurfaceContainerHigh || "#272a2f"
-    readonly property color onSurface: config.OnSurface || "#e0e2e8"
-    readonly property color onSurfaceVariant: config.OnSurfaceVariant || "#b9bec7"
-    readonly property color primaryColor: config.Primary || "#9ecafc"
-    readonly property color onPrimaryColor: config.OnPrimary || "#003355"
-    readonly property color outlineColor: config.Outline || "#8c9199"
-    readonly property color errorColor: config.Error || "#ff9797"
+    readonly property var palettePresets: [
+        {
+            id: "fjord", name: "Fjord",
+            surface: "#101418", surfaceLow: "#191c20", surfaceCard: "#1d2024", surfaceHigh: "#272a2f",
+            onSurface: "#e0e2e8", onSurfaceVariant: "#b9bec7",
+            primary: "#9ecafc", onPrimary: "#003355", outline: "#8c9199", error: "#ff9797"
+        },
+        {
+            id: "wisteria", name: "Wisteria",
+            surface: "#141219", surfaceLow: "#1b1822", surfaceCard: "#211e28", surfaceHigh: "#2c2834",
+            onSurface: "#e7e1ee", onSurfaceVariant: "#c4bccd",
+            primary: "#cbbcff", onPrimary: "#32245f", outline: "#91899c", error: "#ff9aa7"
+        },
+        {
+            id: "blossom", name: "Blossom",
+            surface: "#181114", surfaceLow: "#20171b", surfaceCard: "#261c21", surfaceHigh: "#31262b",
+            onSurface: "#efe0e5", onSurfaceVariant: "#cbb8be",
+            primary: "#f7b1cb", onPrimary: "#521d35", outline: "#9b8890", error: "#ff9e9e"
+        },
+        {
+            id: "terracotta", name: "Terracotta",
+            surface: "#181210", surfaceLow: "#201916", surfaceCard: "#261e1b", surfaceHigh: "#312824",
+            onSurface: "#f0e1da", onSurfaceVariant: "#cbbab2",
+            primary: "#ffb596", onPrimary: "#54210c", outline: "#9a8880", error: "#ff948f"
+        },
+        {
+            id: "moss", name: "Moss",
+            surface: "#111512", surfaceLow: "#171c18", surfaceCard: "#1d231e", surfaceHigh: "#272e28",
+            onSurface: "#dfe5df", onSurfaceVariant: "#b8c1b8",
+            primary: "#a4d3a7", onPrimary: "#11381b", outline: "#879288", error: "#ff9b93"
+        },
+        {
+            id: "obsidian", name: "Obsidian",
+            surface: "#111214", surfaceLow: "#181a1d", surfaceCard: "#1e2024", surfaceHigh: "#292c31",
+            onSurface: "#e6e8ec", onSurfaceVariant: "#b6bcc5",
+            primary: "#d8dde6", onPrimary: "#1c1e22", outline: "#858b94", error: "#ff9c9c"
+        }
+    ]
+
+    property string activePreset: String(config.ColorPreset || "custom").toLowerCase()
+    property bool presetMenuOpen: false
+    property real colorPhase: 0.0
+
+    readonly property var dynamicStops: [0, 1, 2, 3, 4] // Fjord → Wisteria → Blossom → Terracotta → Moss → Fjord
+
+    function presetById(pid) {
+        for (var i = 0; i < palettePresets.length; i++) {
+            if (palettePresets[i].id === pid)
+                return palettePresets[i]
+        }
+        return null
+    }
+
+    function activePresetLabel() {
+        if (activePreset === "dynamic") return "Dynamic"
+        var p = presetById(activePreset)
+        return p ? p.name : "Custom"
+    }
+
+    function sampleDynamic(key) {
+        var n = dynamicStops.length
+        var scaled = (colorPhase % 1.0) * n
+        var idx = Math.floor(scaled)
+        var frac = scaled - idx
+        // Smooth cosine ease between adjacent palettes
+        var t = 0.5 - 0.5 * Math.cos(frac * Math.PI)
+        var a = palettePresets[dynamicStops[idx % n]]
+        var b = palettePresets[dynamicStops[(idx + 1) % n]]
+        return mixColor(Qt.color(a[key]), Qt.color(b[key]), t)
+    }
+
+    function resolveToken(key, fallback) {
+        if (activePreset === "dynamic")
+            return sampleDynamic(key)
+        var p = presetById(activePreset)
+        if (p)
+            return Qt.color(p[key])
+        return Qt.color(fallback)
+    }
+
+    readonly property color surfaceColor: resolveToken("surface", config.Surface || "#101418")
+    readonly property color surfaceLow: resolveToken("surfaceLow", config.SurfaceContainerLow || "#191c20")
+    readonly property color surfaceCard: resolveToken("surfaceCard", config.SurfaceContainer || "#1d2024")
+    readonly property color surfaceHigh: resolveToken("surfaceHigh", config.SurfaceContainerHigh || "#272a2f")
+    readonly property color onSurface: resolveToken("onSurface", config.OnSurface || "#e0e2e8")
+    readonly property color onSurfaceVariant: resolveToken("onSurfaceVariant", config.OnSurfaceVariant || "#b9bec7")
+    readonly property color primaryColor: resolveToken("primary", config.Primary || "#9ecafc")
+    readonly property color onPrimaryColor: resolveToken("onPrimary", config.OnPrimary || "#003355")
+    readonly property color outlineColor: resolveToken("outline", config.Outline || "#8c9199")
+    readonly property color errorColor: resolveToken("error", config.Error || "#ff9797")
 
     readonly property string uiFont: config.FontFamily || "Inter"
     readonly property string clockFont: config.ClockFontFamily || "Inter Display"
@@ -190,6 +270,7 @@ Rectangle {
         sessionMenuOpen = false
         userMenuOpen = false
         powerMenuOpen = false
+        presetMenuOpen = false
     }
 
     function attemptLogin() {
@@ -237,6 +318,15 @@ Rectangle {
         duration: 48000
         loops: Animation.Infinite
         running: true
+    }
+
+    // Seamless fluid color cycle when ColorPreset=dynamic
+    NumberAnimation on colorPhase {
+        from: 0.0
+        to: 1.0
+        duration: 60000
+        loops: Animation.Infinite
+        running: root.activePreset === "dynamic"
     }
 
     // -------------------------------------------------------------------------
@@ -481,6 +571,237 @@ Rectangle {
     }
 
     // -------------------------------------------------------------------------
+    // Top-right: Live Color Preset Selector Pill (Custom / Dynamic / Presets)
+    // -------------------------------------------------------------------------
+    Item {
+        id: presetContainer
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.rightMargin: 28
+        anchors.topMargin: 22
+        width: presetPill.width
+        height: presetPill.height
+        z: 40
+
+        Rectangle {
+            id: presetPill
+            height: 36
+            width: presetRow.implicitWidth + 24
+            radius: 18
+            color: root.alpha(root.surfaceCard, presetMouse.containsMouse ? 0.88 : 0.60)
+            border.width: 1
+            border.color: root.alpha(root.presetMenuOpen ? root.primaryColor : root.outlineColor,
+                                     root.presetMenuOpen ? 0.48 : 0.20)
+            Behavior on color { ColorAnimation { duration: 130 } }
+
+            RowLayout {
+                id: presetRow
+                anchors.centerIn: parent
+                spacing: 8
+
+                Rectangle {
+                    width: 10
+                    height: 10
+                    radius: 5
+                    color: root.primaryColor
+                    border.width: 1
+                    border.color: root.alpha(root.onSurface, 0.25)
+                }
+
+                Text {
+                    text: root.activePresetLabel()
+                    font.family: root.uiFont
+                    font.pixelSize: 12
+                    font.weight: Font.Medium
+                    color: root.onSurface
+                }
+
+                Canvas {
+                    width: 8
+                    height: 5
+                    onPaint: {
+                        var ctx = getContext("2d")
+                        ctx.reset()
+                        ctx.strokeStyle = root.onSurfaceVariant
+                        ctx.lineWidth = 1.4
+                        ctx.lineCap = "round"
+                        ctx.lineJoin = "round"
+                        ctx.beginPath()
+                        ctx.moveTo(1, 1)
+                        ctx.lineTo(4, 4)
+                        ctx.lineTo(7, 1)
+                        ctx.stroke()
+                    }
+                }
+            }
+
+            MouseArea {
+                id: presetMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    root.presetMenuOpen = !root.presetMenuOpen
+                    root.sessionMenuOpen = false
+                    root.userMenuOpen = false
+                    root.powerMenuOpen = false
+                    passwordInput.forceActiveFocus()
+                }
+            }
+        }
+
+        // Preset dropdown menu
+        Rectangle {
+            anchors.right: parent.right
+            anchors.top: presetPill.bottom
+            anchors.topMargin: 8
+            width: 176
+            height: presetCol.implicitHeight + 16
+            radius: 18
+            color: root.alpha(root.surfaceHigh, 0.96)
+            border.width: 1
+            border.color: root.alpha(root.outlineColor, 0.28)
+            visible: root.presetMenuOpen
+
+            Column {
+                id: presetCol
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: 8
+                spacing: 3
+
+                // Dynamic fluid option
+                Rectangle {
+                    width: parent.width
+                    height: 34
+                    radius: 11
+                    property bool active: root.activePreset === "dynamic"
+                    color: active
+                           ? root.alpha(root.primaryColor, 0.20)
+                           : (dynMouse.containsMouse ? root.alpha(root.onSurface, 0.08) : "transparent")
+                    RowLayout {
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: 11
+                        spacing: 9
+                        Rectangle {
+                            width: 10; height: 10; radius: 5
+                            color: root.primaryColor
+                            border.width: 1
+                            border.color: root.alpha(root.onSurface, 0.3)
+                        }
+                        Text {
+                            text: "Dynamic"
+                            font.family: root.uiFont
+                            font.pixelSize: 12
+                            font.weight: parent.parent.active ? Font.DemiBold : Font.Medium
+                            color: parent.parent.active ? root.primaryColor : root.onSurface
+                        }
+                    }
+                    MouseArea {
+                        id: dynMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.activePreset = "dynamic"
+                            root.presetMenuOpen = false
+                            passwordInput.forceActiveFocus()
+                        }
+                    }
+                }
+
+                // Curated presets
+                Repeater {
+                    model: root.palettePresets
+
+                    Rectangle {
+                        width: presetCol.width
+                        height: 34
+                        radius: 11
+                        property bool active: root.activePreset === modelData.id
+                        color: active
+                               ? root.alpha(root.primaryColor, 0.20)
+                               : (pItemMouse.containsMouse ? root.alpha(root.onSurface, 0.08) : "transparent")
+                        RowLayout {
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.leftMargin: 11
+                            spacing: 9
+                            Rectangle {
+                                width: 10; height: 10; radius: 5
+                                color: modelData.primary
+                                border.width: 1
+                                border.color: root.alpha(root.onSurface, 0.2)
+                            }
+                            Text {
+                                text: modelData.name
+                                font.family: root.uiFont
+                                font.pixelSize: 12
+                                font.weight: parent.parent.active ? Font.DemiBold : Font.Medium
+                                color: parent.parent.active ? root.primaryColor : root.onSurface
+                            }
+                        }
+                        MouseArea {
+                            id: pItemMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.activePreset = modelData.id
+                                root.presetMenuOpen = false
+                                passwordInput.forceActiveFocus()
+                            }
+                        }
+                    }
+                }
+
+                // Custom (theme.conf hex values)
+                Rectangle {
+                    width: parent.width
+                    height: 34
+                    radius: 11
+                    property bool active: root.activePreset === "custom"
+                    color: active
+                           ? root.alpha(root.primaryColor, 0.20)
+                           : (custMouse.containsMouse ? root.alpha(root.onSurface, 0.08) : "transparent")
+                    RowLayout {
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: 11
+                        spacing: 9
+                        Rectangle {
+                            width: 10; height: 10; radius: 5
+                            color: config.Primary || "#9ecafc"
+                            border.width: 1
+                            border.color: root.alpha(root.onSurface, 0.2)
+                        }
+                        Text {
+                            text: "Custom"
+                            font.family: root.uiFont
+                            font.pixelSize: 12
+                            font.weight: parent.parent.active ? Font.DemiBold : Font.Medium
+                            color: parent.parent.active ? root.primaryColor : root.onSurface
+                        }
+                    }
+                    MouseArea {
+                        id: custMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.activePreset = "custom"
+                            root.presetMenuOpen = false
+                            passwordInput.forceActiveFocus()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
     // Center stack: Clock + Date + M3 Login Card
     // -------------------------------------------------------------------------
     ColumnLayout {
@@ -580,6 +901,8 @@ Rectangle {
                         Canvas {
                             anchors.fill: parent
                             rotation: root.spinPhase
+                            property color ringColor: root.primaryColor
+                            onRingColorChanged: requestPaint()
                             onPaint: {
                                 var ctx = getContext("2d")
                                 ctx.reset()
@@ -595,7 +918,7 @@ Rectangle {
                                     else ctx.lineTo(px, py)
                                 }
                                 ctx.closePath()
-                                ctx.strokeStyle = root.alpha(root.primaryColor, 0.32)
+                                ctx.strokeStyle = root.alpha(ringColor, 0.32)
                                 ctx.lineWidth = 1.4
                                 ctx.stroke()
                             }
@@ -606,6 +929,8 @@ Rectangle {
                             anchors.centerIn: parent
                             width: 92
                             height: 92
+                            property color badgeColor: root.primaryColor
+                            onBadgeColorChanged: requestPaint()
                             onPaint: {
                                 var ctx = getContext("2d")
                                 ctx.reset()
@@ -621,9 +946,9 @@ Rectangle {
                                     else ctx.lineTo(px, py)
                                 }
                                 ctx.closePath()
-                                ctx.fillStyle = root.alpha(root.primaryColor, 0.22)
+                                ctx.fillStyle = root.alpha(badgeColor, 0.22)
                                 ctx.fill()
-                                ctx.strokeStyle = root.alpha(root.primaryColor, 0.50)
+                                ctx.strokeStyle = root.alpha(badgeColor, 0.50)
                                 ctx.lineWidth = 1.6
                                 ctx.stroke()
                             }

@@ -10,8 +10,50 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TARGET_DIR="/usr/share/sddm/themes/myrtle-m3"
-if [[ "${1:-}" == "--local" ]]; then
-    TARGET_DIR="$SCRIPT_DIR"
+PRESET=""
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --local)
+            TARGET_DIR="$SCRIPT_DIR"
+            shift
+            ;;
+        --preset)
+            PRESET="${2:-}"
+            shift 2
+            ;;
+        *)
+            echo "Unknown argument: $1" >&2
+            echo "Usage: $0 [--local] [--preset custom|dynamic|fjord|wisteria|blossom|terracotta|moss|obsidian]" >&2
+            exit 1
+            ;;
+    esac
+done
+
+if [[ -n "$PRESET" ]]; then
+    case "$PRESET" in
+        custom|dynamic|fjord|wisteria|blossom|terracotta|moss|obsidian) ;;
+        *)
+            echo "Invalid preset '$PRESET'. Choose: custom, dynamic, fjord, wisteria, blossom, terracotta, moss, obsidian" >&2
+            exit 1
+            ;;
+    esac
+    TMP_PRESET="$(mktemp)"
+    trap 'rm -f "$TMP_PRESET"' EXIT
+    cp "$SCRIPT_DIR/theme.conf" "$TMP_PRESET"
+    if grep -q "^ColorPreset=" "$TMP_PRESET"; then
+        sed -i "s|^ColorPreset=.*|ColorPreset=${PRESET}|" "$TMP_PRESET"
+    else
+        echo "ColorPreset=${PRESET}" >> "$TMP_PRESET"
+    fi
+    SUDO=""
+    if [[ ! -w "$TARGET_DIR" && "$TARGET_DIR" != "$SCRIPT_DIR" ]]; then
+        SUDO="sudo"
+    fi
+    $SUDO mkdir -p "$TARGET_DIR"
+    $SUDO install -m 0644 "$TMP_PRESET" "$TARGET_DIR/theme.conf"
+    echo "Set ColorPreset=$PRESET in $TARGET_DIR/theme.conf"
+    exit 0
 fi
 
 GTK_CSS="${HOME}/.cache/mandara/themes/gtk.css"
