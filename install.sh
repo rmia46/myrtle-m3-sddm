@@ -62,7 +62,6 @@ fetch_file "components/MorphBlob.qml"
 fetch_file "components/AmbientBackground.qml"
 fetch_file "components/PasswordShapes.qml"
 fetch_file "components/Quotes.js"
-fetch_file "sync-theme.sh" || true
 echo
 
 # 3. Interactive choices (read from /dev/tty when available)
@@ -92,7 +91,7 @@ echo "  4) Blossom     (muted dusty rose)"
 echo "  5) Terracotta  (warm desert clay)"
 echo "  6) Moss        (calm botanical sage)"
 echo "  7) Obsidian    (minimal monochrome slate)"
-echo "  8) Custom      (uses theme.conf / Mandara palette)"
+echo "  8) Custom      (uses your hex values in theme.conf)"
 preset_choice="$(ask "Select [1-8] (default 1): " "1")"
 case "$preset_choice" in
     2|fjord)      COLOR_PRESET="fjord" ;;
@@ -135,13 +134,6 @@ sudo install -m 0644 "$TMP_DIR/metadata.desktop" "$TARGET_DIR/metadata.desktop"
 sudo install -m 0644 "$TMP_DIR/Main.qml" "$TARGET_DIR/Main.qml"
 sudo install -m 0644 "$TMP_DIR/theme.conf" "$TARGET_DIR/theme.conf"
 sudo install -m 0644 "$TMP_DIR/components/"* "$TARGET_DIR/components/"
-
-# Optionally sync Mandara colors when Custom is chosen
-if [[ "$COLOR_PRESET" == "custom" && -f "$TMP_DIR/sync-theme.sh" && -f "$HOME/.cache/mandara/themes/gtk.css" ]]; then
-    echo "Detected Mandara palette — syncing live colors..."
-    chmod +x "$TMP_DIR/sync-theme.sh"
-    "$TMP_DIR/sync-theme.sh"
-fi
 
 # 5. Optionally activate via drop-in config
 if [[ "$activate_ans" =~ ^[Yy]?$ ]]; then

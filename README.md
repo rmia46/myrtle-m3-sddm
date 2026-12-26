@@ -22,7 +22,7 @@ Every preset works in both **Dark** and **Light** mode — or pick **`dynamic`**
 - **Clean session names** — strips `.desktop` paths and formats names nicely (`Hyprland UWSM`, `Hyprland`, `KDE Plasma`, `GNOME`).
 - **Power & TTY controls** — **Suspend**, **Restart**, and **Shut down** menu plus a quiet **TTY** hint pill (`Ctrl+Alt+F2` / `Ctrl+Alt+F1`).
 - **Philosophy quotes** — curated low-opacity quotes across ethics, universalism, politics, and stoicism. Click one to skip to the next.
-- **100% standalone** — works without Mandara or any external color generator. If you *do* use Mandara/Myrtle, `sync-theme.sh` pulls your live palette automatically.
+- **100% standalone** — zero external color generators or scripts required. Everything lives in `theme.conf`.
 
 ## Quick Install
 
@@ -53,7 +53,7 @@ sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/myrtle-m3
 
 ## Customize
 
-Open `/usr/share/sddm/themes/myrtle-m3/theme.conf` (or use `sync-theme.sh`):
+Open `/usr/share/sddm/themes/myrtle-m3/theme.conf` to change defaults:
 
 ```ini
 ColorMode=dark          # dark | light
@@ -72,21 +72,7 @@ ShowThemeSwitcher=false # true shows a live preview switcher in the top-right
 | `obsidian` | Minimal monochrome slate |
 | `custom` | Uses your own hex tokens from `theme.conf` |
 
-> SDDM greeters can't write back to `/usr/share/sddm/themes/`, so any changes made with `ShowThemeSwitcher=true` reset on reboot. Run `install.sh` or `sync-theme.sh` to make a choice permanent:
-
-```bash
-./sync-theme.sh --mode light --preset wisteria
-```
-
-### Sync with Mandara / Myrtle
-
-If you run Mandara or Myrtle, just run:
-
-```bash
-./sync-theme.sh
-```
-
-It pulls your active palette from `~/.cache/mandara/themes/gtk.css` into `theme.conf`.
+> SDDM greeters can't write back to `/usr/share/sddm/themes/`, so any changes made with `ShowThemeSwitcher=true` reset on reboot. Edit `theme.conf` (or re-run `install.sh`) to make a choice permanent.
 
 ## Requirements
 
