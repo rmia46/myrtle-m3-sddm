@@ -2,7 +2,7 @@
 Name=Myrtle M3
 Description=Flat Material 3 Expressive SDDM theme matching Myrtle Shell
 Author=Myrtle
-Version=0.1.2
+Version=0.1.3
 QtVersion=6
 Theme-API=2.0
 MainScript=Main.qml

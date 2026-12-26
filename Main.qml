@@ -56,13 +56,19 @@ Rectangle {
         var idx = userModel.index(userIndex, 0)
         var realName = userModel.data(idx, Qt.UserRole + 2)
         if (realName && String(realName).trim().length > 0)
-            return String(realName)
-        return currentUserName()
+            return String(realName).trim()
+        return String(currentUserName()).trim()
     }
 
     function currentUserIcon() {
         var idx = userModel.index(userIndex, 0)
-        return userModel.data(idx, Qt.UserRole + 4) || ""
+        var icon = String(userModel.data(idx, Qt.UserRole + 4) || "").trim()
+        if (!icon)
+            return ""
+        var lower = icon.toLowerCase()
+        if (lower.endsWith("/sddm/faces/.face.icon") || lower.endsWith("/default.face.icon"))
+            return ""
+        return icon
     }
 
     function cleanSessionName(rawName, rawFile) {
@@ -107,7 +113,7 @@ Rectangle {
     }
 
     function userInitial() {
-        var name = currentUserDisplay()
+        var name = String(currentUserDisplay()).trim()
         return name.length > 0 ? name.charAt(0).toUpperCase() : "U"
     }
 
@@ -596,12 +602,24 @@ Rectangle {
                                 source: root.currentUserIcon()
                                 fillMode: Image.PreserveAspectCrop; visible: false; smooth: true
                             }
-                            Rectangle { id: avatarMask; anchors.centerIn: parent; width: 66; height: 66; radius: 33; visible: false }
-                            MultiEffect { anchors.fill: avatarImg; source: avatarImg; maskEnabled: true; maskSource: avatarMask; visible: avatarImg.status === Image.Ready }
+                            Rectangle {
+                                id: avatarMask
+                                anchors.centerIn: parent; width: 66; height: 66; radius: 33
+                                visible: false
+                                layer.enabled: true
+                                layer.smooth: true
+                            }
+                            MultiEffect {
+                                anchors.fill: avatarImg
+                                source: avatarImg
+                                maskEnabled: true
+                                maskSource: avatarMask
+                                visible: root.currentUserIcon().length > 0 && avatarImg.status === Image.Ready
+                            }
 
                             Text {
                                 anchors.centerIn: parent
-                                visible: avatarImg.status !== Image.Ready
+                                visible: root.currentUserIcon().length === 0 || avatarImg.status !== Image.Ready
                                 text: root.userInitial()
                                 font.family: root.clockFont; font.pixelSize: 32; font.weight: Font.DemiBold
                                 color: theme.primaryColor
